@@ -72,15 +72,24 @@ async function callServer(env, requests) {
   }
 }
 
-test("默认只读模式暴露 31 个工具，开启写模式暴露全部 41 个工具", async () => {
+test("默认只读模式暴露 35 个工具（含 3 个调试工具 + 切换连接），开启写模式暴露全部 45 个工具", async () => {
   const [roList] = await callServer({}, [{ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }]);
-  assert.equal(roList.result.tools.length, 31);
+  assert.equal(roList.result.tools.length, 35);
 
   const [rwList] = await callServer(
     { SAPBUDDY_ENABLE_WRITE: "1" },
     [{ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }],
   );
-  assert.equal(rwList.result.tools.length, 41);
+  assert.equal(rwList.result.tools.length, 45);
+  assert.ok(roList.result.tools.find((t) => t.name === "switch_sap_connection"), "应暴露 switch_sap_connection");
+
+  for (const dbgName of ["abap_debug_run", "abap_debug_session", "abap_debug_control"]) {
+    assert.ok(roList.result.tools.find((t) => t.name === dbgName), `默认模式应暴露调试工具 ${dbgName}`);
+  }
+  const dbgRun = roList.result.tools.find((t) => t.name === "abap_debug_run");
+  for (const key of ["programName", "objectType", "breakpoints", "selectionParams", "variant", "runnerProgram", "afterStop"]) {
+    assert.ok(key in dbgRun.inputSchema.properties, `abap_debug_run 应包含参数 ${key}`);
+  }
 
   const dumpTool = roList.result.tools.find((t) => t.name === "analyze_abap_dumps");
   assert.ok(dumpTool, "只读模式应暴露 analyze_abap_dumps");

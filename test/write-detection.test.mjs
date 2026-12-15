@@ -2,10 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isWriteTool } from "../lib/tools.bundle.mjs";
 
-test("纯只读工具始终返回 false", () => {
+test("纯只读与调试工具始终返回 false", () => {
   assert.equal(isWriteTool("get_connected_systems"), false);
+  assert.equal(isWriteTool("switch_sap_connection", { connectionId: "100" }), false);
   assert.equal(isWriteTool("analyze_abap_dumps", { action: "list_dumps" }), false);
   assert.equal(isWriteTool("execute_data_query", { sqlQuery: "SELECT * FROM snap" }), false);
+  assert.equal(isWriteTool("abap_debug_run", { programName: "ZDEMO" }), false);
+  assert.equal(isWriteTool("abap_debug_session", { action: "attach" }), false);
+  assert.equal(isWriteTool("abap_debug_control", { action: "step" }), false);
 });
 
 test("纯写工具返回 true", () => {

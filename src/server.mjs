@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * sapbuddy-mcp —— 把 SapBuddy 的 41 个 SAP/ABAP 工具以 MCP stdio 服务器形式暴露。
+ * sapbuddy-mcp —— 把 SapBuddy 的 45 个 SAP/ABAP 工具以 MCP stdio 服务器形式暴露。
  *
  * 设计要点：
  *  1. 工具层来自 sapbuddy-dsh 的 dist/sap-tools（构建期 bundle 进 lib/），不重复实现。
@@ -32,7 +32,7 @@ import {
 import { buildEnvConfig } from "./config-from-env.mjs";
 import { looksLikeToolError } from "./tool-result.mjs";
 
-const VERSION = "0.1.1";
+const VERSION = "0.2.0";
 const SERVER_NAME = "sapbuddy";
 
 /**
@@ -200,10 +200,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   let connId;
   try {
     // 连接配置变更后必须先确认连接（纵深防御，与 DSH 版一致）
-    if (tool.name !== "get_connected_systems" && isConnectionDirty()) {
+    if (tool.name !== "get_connected_systems" && tool.name !== "switch_sap_connection" && isConnectionDirty()) {
       return {
         content: [
-          { type: "text", text: "SAP 连接配置已变更，请先调用 get_connected_systems 确认当前连接。" },
+          { type: "text", text: "SAP 连接配置已变更，请先调用 get_connected_systems 或 switch_sap_connection 确认当前连接。" },
         ],
         isError: true,
       };
@@ -212,12 +212,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     try {
       connId = await resolveConnectionId(args.connectionId);
     } catch (err) {
-      const hint = hasEnvConfig ? "" : "（未检测到 SAP_URL 环境变量）";
+      const msg = hasEnvConfig
+        ? (err instanceof Error ? err.message : String(err))
+        : "尚未配置可用的 SAP 连接（未检测到 SAP_URL 环境变量）。请在连接器里填写 SAP 地址、客户端、用户名和密码后重试。";
       return {
         content: [
           {
             type: "text",
-            text: `尚未配置可用的 SAP 连接${hint}。请在连接器里填写 SAP 地址、客户端、用户名和密码后重试。`,
+            text: msg,
           },
         ],
         isError: true,
@@ -280,7 +282,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const textStr = String(text ?? "");
     const toolFailed = looksLikeToolError(textStr, tool);
 
-    if (isWriteCall) {
+    if (isWriteCall || tool.debug) {
       auditSafe({
         event: toolFailed ? "failed" : "executed",
         tool: tool.name,
@@ -295,7 +297,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (isWriteCall) {
+    if (isWriteCall || tool.debug) {
       auditSafe({
         event: "failed",
         tool: tool.name,

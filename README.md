@@ -1,6 +1,6 @@
 # sapbuddy-mcp
 
-把 [SapBuddy](https://github.com/gxx950224/sapbuddy) 的 **41 个 SAP / ABAP 工具**以
+把 [SapBuddy](https://github.com/gxx950224/sapbuddy) 的 **45 个 SAP / ABAP 工具**以
 **MCP（Model Context Protocol）stdio 服务器**的形式提供给任意 MCP 客户端，
 例如 WorkBuddy、Antigravity、Claude Desktop、Cline 等。
 
@@ -66,12 +66,9 @@ SAP 侧需要：`/sap/bc/adt` 已在 SICF 中激活，账号具备对应 ADT 与
 
 ## 工具清单
 
-41 个工具覆盖：对象搜索、读源码、where-used、ATC、单元测试、SQL 查询、DDIC（域/数据元素/
-结构/表/表类型）、文本池与文本元素、屏幕文字、消息类、函数模块接口、传输请求、激活与语法诊断、
-ST22（优先 `SNAP` 直查列表 + ADT 标准详情）/ ST05 分析、版本历史、Mermaid 校验等。
+45 个工具覆盖：对象搜索、读源码、where-used、**ABAP ADT 直接调试**（`abap_debug_run` 全自动无 GUI 调试报表/类/函数模块 + `abap_debug_session` 断点与非阻塞 `start_listen` 外部挂载 + `abap_debug_control` 含 `snapshot` 批量抓取堆栈/变量/内表）、**多系统连接查询与切换**（`get_connected_systems` / `switch_sap_connection`）、ATC、单元测试、SQL 查询、DDIC（域/数据元素/结构/表/表类型）、文本池与文本元素、屏幕文字、消息类、函数模块接口、传输请求、激活与语法诊断、ST22（优先 `SNAP` 直查列表 + ADT 标准详情）/ ST05 分析、版本历史、Mermaid 校验等。
 
-只读 29 个，混合型 2 个（`manage_transport_requests` 的查询 action、`manage_text_elements`
-的 read action，默认即可用），纯写 10 个（需 `SAPBUDDY_ENABLE_WRITE=1`）。
+默认只读模式暴露 **35 个工具**（只读 30 个 + 调试 3 个 + 混合型 2 个：`manage_transport_requests` 的查询 action、`manage_text_elements` 的 read action），纯写工具 10 个需设置 `SAPBUDDY_ENABLE_WRITE=1` 后暴露（共 **45 个**）。调试工具默认全系统开放，不受只读开关与开发客户端守卫限制，但代码写操作仍严格受 `SAPBUDDY_ENABLE_WRITE=1` 与 `T000.CCCATEGORY` 约束。
 
 写操作按**单次调用的 action** 判定，而不是按工具一刀切：查询传输请求、读文本元素不会被
 误判为写操作，也不会触发开发客户端守卫。

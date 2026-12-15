@@ -82,6 +82,7 @@ const tools = rawTools.map((t) => {
     name: t.name,
     description: t.description,
     write: Boolean(t.write),
+    debug: Boolean(t.debug),
     inputSchema,
     execute: t.execute,
   };
@@ -140,5 +141,10 @@ for (const key of ["action", "dumpId", "date", "fromTime", "toTime", "hoursBack"
     throw new Error(`构建校验失败：analyze_abap_dumps 缺少新版参数 ${key}，当前字段: ${dumpProps.join(", ")}`);
   }
 }
+for (const dbgName of ["abap_debug_run", "abap_debug_session", "abap_debug_control"]) {
+  if (!mod.tools.find((t) => t.name === dbgName)) {
+    throw new Error(`构建校验失败：bundle 中缺少调试工具 ${dbgName}`);
+  }
+}
 
-console.log(`[build-tools] 已生成 ${path.relative(rootDir, outFile)}（共 ${mod.tools.length} 个工具，含新版 SNAP analyze_abap_dumps）`);
+console.log(`[build-tools] 已生成 ${path.relative(rootDir, outFile)}（共 ${mod.tools.length} 个工具，含新版 SNAP analyze_abap_dumps 与 3 个调试工具）`);
