@@ -1,6 +1,6 @@
 {
   "name": "sapbuddy-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "把 SAP ABAP AI 助手 SapBuddy 的 45 个 SAP 工具（含 ABAP ADT 调试与连接切换）以 MCP stdio 服务器形式提供给任意 MCP 客户端（WorkBuddy、Antigravity 等）。",
   "type": "module",
   "bin": {

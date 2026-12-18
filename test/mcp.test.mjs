@@ -207,3 +207,86 @@ test("新版 analyze_abap_dumps：SNAP 直查列表 + snap: dumpId 走 ADT 标�
     __setConfigForTest({ connections: [], security: { readOnly: true } });
   }
 });
+
+test("常驻 MCP 进程跨任务隔离：传入新 requestText 时自动新建传输请求，同 requestText 仍复用", async () => {
+  const replaceTool = tools.find((t) => t.name === "replace_string_in_abap_object");
+  assert.ok(replaceTool);
+
+  let current = "DATA: lv_a TYPE i.\n";
+  const createdDescs = [];
+  const savedTransports = [];
+
+  __setConfigForTest({
+    connections: [
+      {
+        id: "dev",
+        name: "DEV",
+        url: "https://sap.example.com",
+        client: "100",
+        username: "BC01",
+        password: "pwd",
+        language: "ZH",
+        readOnly: false,
+      },
+    ],
+    security: { readOnly: false },
+  });
+
+  __setClientFactoryForTest(() => ({
+    username: "BC01",
+    language: "ZH",
+    stateful: "stateless",
+    login: async () => undefined,
+    lock: async () => ({ LOCK_HANDLE: "L1", IS_LOCAL: " ", CORRNR: "" }),
+    unLock: async () => undefined,
+    transportInfo: async () => ({ DEVCLASS: "ZMM001" }),
+    createTransport: async (_uri, desc) => {
+      createdDescs.push(desc);
+      return `DS4K90000${createdDescs.length}`;
+    },
+    getObjectSource: async () => current,
+    setObjectSource: async (_uri, src, _lockHandle, transport) => {
+      current = src;
+      savedTransports.push(transport);
+    },
+  }));
+
+  try {
+    const uri = "/sap/bc/adt/programs/programs/ztest_mcp_tr/source/main";
+    // 任务 1：新建 DS4K900001
+    const r1 = await replaceTool.execute({
+      fileUri: uri,
+      oldString: "DATA: lv_a TYPE i.",
+      newString: "DATA: lv_b TYPE i.",
+      requestText: "gxx_sapbuddy_ZMDMR003_20261218",
+    });
+    assert.match(r1, /DS4K900001（自动新建）/);
+
+    // 任务 1 同描述：应复用 DS4K900001
+    const r2 = await replaceTool.execute({
+      fileUri: uri,
+      oldString: "DATA: lv_b TYPE i.",
+      newString: "DATA: lv_c TYPE i.",
+      requestText: "gxx_sapbuddy_ZMDMR003_20261218",
+    });
+    assert.match(r2, /DS4K900001（沿用）/);
+
+    // 任务 2 新描述：必须自动新建 DS4K900002，绝不误沿用 DS4K900001
+    const r3 = await replaceTool.execute({
+      fileUri: uri,
+      oldString: "DATA: lv_c TYPE i.",
+      newString: "DATA: lv_d TYPE i.",
+      requestText: "gxx_sapbuddy_ZMM095_20261218",
+    });
+    assert.match(r3, /DS4K900002（自动新建）/);
+
+    assert.deepEqual(createdDescs, [
+      "gxx_sapbuddy_ZMDMR003_20261218",
+      "gxx_sapbuddy_ZMM095_20261218",
+    ]);
+    assert.deepEqual(savedTransports, ["DS4K900001", "DS4K900001", "DS4K900002"]);
+  } finally {
+    __setClientFactoryForTest(null);
+    __setConfigForTest({ connections: [], security: { readOnly: true } });
+  }
+});

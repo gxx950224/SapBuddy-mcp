@@ -32,7 +32,7 @@ import {
 import { buildEnvConfig } from "./config-from-env.mjs";
 import { looksLikeToolError } from "./tool-result.mjs";
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 const SERVER_NAME = "sapbuddy";
 
 /**
